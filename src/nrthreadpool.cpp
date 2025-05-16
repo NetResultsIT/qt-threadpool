@@ -160,10 +160,13 @@ NRThreadPool::decreaseThreadObjects(int tid, QObject *o)
  * \return the id of the Thread where the passed Object is running or -1 if that is not found
  */
 int
-NRThreadPool::findTidOfObject(const QObject *o)
+NRThreadPool::findTidOfObject(const QObject *o) const
 {
+    QMap<int, RunningQThreadInfo>::const_iterator it;
     mux.lock();
-    foreach (RunningQThreadInfo rti, m_threadUsageCountMap.values()) {
+    for (it = m_threadUsageCountMap.constBegin(); it != m_threadUsageCountMap.constEnd(); ++it)
+    {
+        RunningQThreadInfo rti = it.value();
         if (rti.hasObject(o)) {
             mux.unlock();
             return rti.associatedThread();
@@ -320,12 +323,14 @@ NRThreadPool::findThread2Use()
  * \return The string containing the status of the pool
  */
 QString
-NRThreadPool::getPoolStatus()
+NRThreadPool::getPoolStatus() const
 {
-    QString s;
     QStringList sl;
     mux.lock();
-    foreach (RunningQThreadInfo rti, m_threadUsageCountMap.values()) {
+    QMap<int, RunningQThreadInfo>::const_iterator it;
+    for (it = m_threadUsageCountMap.constBegin(); it != m_threadUsageCountMap.constEnd(); ++it)
+    {
+        RunningQThreadInfo rti = it.value();
         sl << rti.getInfoString();
         sl << ( (m_v[rti.associatedThread()]->isRunning()) ? "(RUNNING)" : "(STOPPED)" );
     }
@@ -334,14 +339,18 @@ NRThreadPool::getPoolStatus()
 }
 
 TPoolAllocationMap
-NRThreadPool::threadAllocationMap()
+NRThreadPool::threadAllocationMap() const
 {
     //m_threadUsageCountMap
     QMap<int, int> m;
-    foreach (RunningQThreadInfo info, m_threadUsageCountMap)
+    mux.lock();
+    QMap<int, RunningQThreadInfo>::const_iterator it;
+    for (it = m_threadUsageCountMap.constBegin(); it != m_threadUsageCountMap.constEnd(); ++it)
     {
-        m.insert(info.associatedThread(), info.numAssignedObjects());
+        RunningQThreadInfo rti = it.value();
+        m.insert(rti.associatedThread(), rti.numAssignedObjects());
     }
+    mux.unlock();
     return m;
 }
 

@@ -66,7 +66,7 @@ private:
     int m_numOfThreads;
     ThreadAssignmentPolicy m_threadUsagePolicy;
     QMap<int, RunningQThreadInfo> m_threadUsageCountMap;
-    QMutex mux;
+    mutable QMutex mux;
     QString m_poolName;
 
     int findThread2Use();
@@ -87,16 +87,16 @@ public:
     int runObject(QObject *o, int preferred_tid=-1);
     int threadsInPool() const { return m_numOfThreads; }
     void setPoolName(const QString &name);
-    QString getPoolName() { return m_poolName; }
-    QString getPoolStatus();
-    int findTidOfObject(const QObject *);
+    QString getPoolName() const { return m_poolName; }
+    QString getPoolStatus() const;
+    int findTidOfObject(const QObject *) const;
 
     /*!
      * \brief threadAllocationMap
      *  returns a map with the thread id -> no of running objects
      * \returns the map with the thread id to running object mapping
      */
-    TPoolAllocationMap threadAllocationMap();
+    TPoolAllocationMap threadAllocationMap() const;
 
 signals:
     void sigThreadAllocationChanged(const TPoolAllocationMap &threadAllocMap);
